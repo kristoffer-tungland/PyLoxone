@@ -79,6 +79,15 @@ def test_structure_icons_include_subcontrols():
     assert icons.structure_icons(structure) == {"a.svg", "b.svg"}
 
 
+def test_a_reported_value_must_be_an_icon_path():
+    store = _store(FakeApi())
+    for value in (None, "", "../data/x", "a b"):
+        store.add_reported(value)
+        assert not store.knows(value)
+    store.add_reported("a.svg")
+    assert store.knows("a.svg")
+
+
 async def test_downloads_once_and_not_encrypted():
     api = FakeApi()
     store = _store(api)

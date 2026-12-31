@@ -75,7 +75,7 @@ const { content_type, content } = await hass.callWS({ type: "loxone/icon", icon:
 image.src = `data:${content_type};base64,${content}`;
 ```
 
-Only icons that a control in the structure file names can be requested.
+A "Status" block has the icon of its current state. Only icons that the Miniserver itself names for a control can be requested.
 
 ## Moving a blind or window step by step
 

@@ -593,12 +593,20 @@ class LoxoneTextStateSensor(LoxoneTextSensor):
             self._icon_and_color = text_state_icon_and_color(
                 e.data[self._icon_color_uuid]
             )
+            self._report_icon(self._icon_and_color.get("icon"))
             request_update = True
         if self._state_uuid in e.data:
             self._state = str(e.data[self._state_uuid])
             request_update = True
         if request_update:
             self.async_schedule_update_ha_state()
+
+    def _report_icon(self, icon: str | None) -> None:
+        """Let the frontend ask for the icon; the structure file does not name it."""
+        entry_id = getattr(self.registry_entry, "config_entry_id", None)
+        coordinator = self.hass.data.get(DOMAIN, {}).get(entry_id)
+        if icon and coordinator is not None:
+            coordinator.icons.add_reported(icon)
 
     @property
     def native_value(self):

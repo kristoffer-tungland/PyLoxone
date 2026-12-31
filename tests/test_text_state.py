@@ -70,6 +70,10 @@ async def test_text_state_icon_and_color_attributes(hass, mock_connection, mock_
     assert state.state == "Lüften"
     assert state.attributes["loxone_icon"] == "Icons/Ventilation.svg"
     assert state.attributes["color"] == "#45864A"
+    # The frontend may ask for the file, though the structure file does not name it.
+    store = hass.data["loxone"][mock_entry.entry_id].icons
+    assert store.knows("Icons/Ventilation.svg")
+    assert not store.knows("Icons/Other.svg")
     # A Loxone SVG path is not an mdi icon; the frontend must not try it.
     assert "icon" not in state.attributes
 

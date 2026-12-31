@@ -110,14 +110,20 @@ class IconStore:
         self._lock = asyncio.Lock()
         self._structure: dict | None = None
         self._known: frozenset[str] = frozenset()
+        self._reported: set[str] = set()
+
+    def add_reported(self, value: Any) -> None:
+        """Allow an icon that a state names (the "Status" block)."""
+        if path := icon_path(value):
+            self._reported.add(path)
 
     def knows(self, path: str) -> bool:
-        """Only what the structure file names can be asked for."""
+        """Only what the Miniserver itself named as an icon can be asked for."""
         structure = self._coordinator.api.structure_file or {}
         if structure is not self._structure:
             self._structure = structure
             self._known = structure_icons(structure)
-        return path in self._known
+        return path in self._known or path in self._reported
 
     async def get(self, path: str) -> tuple[str, bytes]:
         """Content type and content of an icon."""
