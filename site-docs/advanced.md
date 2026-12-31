@@ -40,6 +40,19 @@ data:
 response_variable: note
 ```
 
+## Icon of a control
+
+If a control has been given an icon of its own in Loxone Config, its entities have the attribute `loxone_icon` with the icon's path on the Miniserver, for example `IconsFilled/house.svg`. Home Assistant itself does not show it.
+
+A dashboard card gets the file with the websocket command `loxone/icon`, which downloads it from the Miniserver with the login of the integration and keeps it until the integration is reloaded:
+
+```js
+const { content_type, content } = await hass.callWS({ type: "loxone/icon", icon: stateObj.attributes.loxone_icon });
+image.src = `data:${content_type};base64,${content}`;
+```
+
+Only icons that a control in the structure file names can be requested.
+
 ## Moving a blind or window step by step
 
 The action `loxone.step_cover` works like the "up" and "down" buttons in Loxone. It exists for Jalousie and Window covers; a Gate is rejected with an error.

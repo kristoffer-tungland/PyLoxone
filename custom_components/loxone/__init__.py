@@ -49,6 +49,7 @@ from .coordinator import (LoxoneCoordinator, clear_stored_token,
 from .issues import (create_public_key_issue, create_remote_connect_issue,
                      delete_all_issues, delete_public_key_issue,
                      delete_remote_connect_issue, update_https_issues)
+from . import icons
 from .helpers import is_placeholder_value_table
 from .miniserver import get_miniserver_from_hass
 from .structure_cache import async_remove_structure_cache
@@ -481,6 +482,8 @@ async def async_setup(hass, config):
             partial(_async_handle_get_control_notes, hass),
             supports_response=SupportsResponse.ONLY,
         )
+
+    icons.async_register(hass)
 
     if DOMAIN in config:
         hass.async_create_task(
@@ -1271,6 +1274,9 @@ class LoxoneEntity(Entity):
             self._attr_extra_state_attributes["room"] = kwargs["room"]
         if "cat" in kwargs and kwargs["cat"]:
             self._attr_extra_state_attributes["category"] = kwargs["cat"]
+        # Not every control has an icon of its own.
+        if loxone_icon := icons.icon_path(kwargs.get("defaultIcon")):
+            self._attr_extra_state_attributes["loxone_icon"] = loxone_icon
 
     async def async_added_to_hass(self):
         """Subscribe to device events."""
