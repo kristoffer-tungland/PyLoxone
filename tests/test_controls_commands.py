@@ -59,7 +59,9 @@ TYPE_VALUES = {
         "peakOverloadPower": 4.5, "availablePower": 6.5, "availablePowerPeak": 8.5, "maxPower": 11.5,
         "maxTp": 22.5, "maxPowerExceeded": 1, "lockedLoads": 1, "statusLoads": 2, "reducedLoads": 1,
     },
+    "SmokeAlarm": {"alarmCause": 3},
     "WindowMonitor": {"windowStates": "2", "numOpen": 1},
+    "Daytimer": {"modeList": '0:mode=0;name="Holiday",3:mode=3;name="Monday"', "mode": 3, "override": 0},
 }
 OWN_UUID_TYPES = {"IntercomSubControl", "InfoOnlyDigital", "InfoOnlyAnalog"}
 POSITION_STATES = {"position", "targetPosition", "shadePosition", "level"}
