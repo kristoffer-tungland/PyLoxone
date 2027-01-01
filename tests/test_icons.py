@@ -1,9 +1,8 @@
-"""Icons of controls: the ``loxone_icon`` attribute and ``loxone/icon``."""
+"""Icons of controls: the ``loxone_icon`` attribute and ``/api/loxone/icon``."""
 
 from __future__ import annotations
 
 import asyncio
-import base64
 from types import SimpleNamespace
 
 import pytest
@@ -137,8 +136,8 @@ async def test_does_not_ask_without_a_free_session(problem):
     assert api._structure_waiter is waiter
 
 
-async def test_attribute_and_websocket_command(
-    hass, loxapp3, mock_connection, mock_entry, setup_loxone_entry, hass_ws_client, monkeypatch
+async def test_attribute_and_file(
+    hass, loxapp3, mock_connection, mock_entry, setup_loxone_entry, hass_client, hass_client_no_auth, monkeypatch
 ):
     uuid, control = next((u, c) for u, c in loxapp3["controls"].items() if c["type"] == "Switch")
     meter_control = next(c for c in loxapp3["controls"].values() if c["type"] == "Meter")
@@ -171,17 +170,25 @@ async def test_attribute_and_websocket_command(
         return SVG.encode()
 
     monkeypatch.setattr(icons, "_download", download)
-    client = await hass_ws_client(hass)
-    await client.send_json_auto_id({"type": "loxone/icon", "icon": ICON})
-    reply = await client.receive_json()
-    assert reply["success"]
-    assert reply["result"]["content_type"] == "image/svg+xml"
-    assert base64.b64decode(reply["result"]["content"]) == SVG.encode()
+    client = await hass_client()
+    response = await client.get(f"/api/loxone/icon/{ICON}")
+    assert response.status == 200
+    assert response.content_type == "image/svg+xml"
+    assert "sandbox" in response.headers["Content-Security-Policy"]
+    assert await response.read() == SVG.encode()
 
     # Not a way to read other files or to send commands.
-    for path in ("data/LoxAPP3.json", f"jdev/sps/io/{uuid}/on"):
-        await client.send_json_auto_id({"type": "loxone/icon", "icon": path})
-        reply = await client.receive_json()
-        assert not reply["success"]
-        assert reply["error"]["code"] == "not_found"
+    for path in ("data/LoxAPP3.json", f"jdev/sps/io/{uuid}/on", "%2e%2e/data/LoxAPP3.json"):
+        assert (await client.get(f"/api/loxone/icon/{path}")).status == 404
     assert asked == [ICON]
+
+    async def failing(api, path):
+        raise LoxoneConnectionError("Not connected")
+
+    monkeypatch.setattr(icons, "_download", failing)
+    response = await client.get("/api/loxone/icon/IconsFilled/meter.svg")
+    assert response.status == 502
+
+    # Only for users of Home Assistant.
+    stranger = await hass_client_no_auth()
+    assert (await stranger.get(f"/api/loxone/icon/{ICON}")).status == 401

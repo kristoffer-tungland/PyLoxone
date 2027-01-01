@@ -305,7 +305,10 @@ class TestRefreshTokenServiceRouting:
             DOMAIN,
             SERVICE_REFRESH_TOKEN,
         )
+        from homeassistant.setup import async_setup_component
 
+        # Home Assistant sets it up first, as the manifest asks for.
+        assert await async_setup_component(hass, "http", {})
         assert await async_setup(hass, {})
         assert await async_setup(hass, {})
         assert hass.services.has_service(DOMAIN, SERVICE_REFRESH_TOKEN)

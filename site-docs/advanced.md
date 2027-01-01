@@ -68,11 +68,11 @@ response_variable: note
 
 If a control has been given an icon of its own in Loxone Config, its entities have the attribute `loxone_icon` with the icon's path on the Miniserver, for example `IconsFilled/house.svg`. Home Assistant itself does not show it.
 
-A dashboard card gets the file with the websocket command `loxone/icon`, which downloads it from the Miniserver with the login of the integration and keeps it until the integration is reloaded:
+A dashboard card gets the file from Home Assistant at `/api/loxone/icon/<path>`, for logged-in users. PyLoxone downloads it from the Miniserver with its own login and keeps it until the integration is reloaded:
 
 ```js
-const { content_type, content } = await hass.callWS({ type: "loxone/icon", icon: stateObj.attributes.loxone_icon });
-image.src = `data:${content_type};base64,${content}`;
+const response = await hass.fetchWithAuth(`/api/loxone/icon/${stateObj.attributes.loxone_icon}`);
+image.src = URL.createObjectURL(await response.blob());
 ```
 
 A "Status" block has the icon of its current state. Only icons that the Miniserver itself names for a control can be requested.

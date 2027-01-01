@@ -5,20 +5,20 @@
 
 The structure file names an icon as a path (``IconsFilled/house.svg``, or a
 uuid with or without ``.svg``/``.png``) and the Miniserver delivers the file on
-the logged-in websocket. Entities show the path as ``loxone_icon``; the
-websocket command ``loxone/icon`` gives the frontend the file itself.
+the connection that PyLoxone is logged in on. Entities show the path as
+``loxone_icon``; ``/api/loxone/icon/<path>`` gives the frontend the file itself.
 """
 
 from __future__ import annotations
 
 import asyncio
-import base64
 import logging
 import re
+from http import HTTPStatus
 from typing import TYPE_CHECKING, Any
 
-import voluptuous as vol
-from homeassistant.components import websocket_api
+from aiohttp import web
+from homeassistant.components.http import KEY_HASS, HomeAssistantView
 from homeassistant.core import HomeAssistant, callback
 from pyloxone_api.exceptions import (LoxoneCommandError, LoxoneConnectionError,
                                      LoxoneTimeOutError)
@@ -142,39 +142,42 @@ class IconStore:
             return self._files[path]
 
 
-@websocket_api.websocket_command(
-    {vol.Required("type"): "loxone/icon", vol.Required("icon"): str}
-)
-@websocket_api.async_response
-async def websocket_icon(
-    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
-) -> None:
-    """Send the file of an entity's ``loxone_icon`` to the frontend."""
-    path = msg["icon"]
-    for coordinator in hass.data.get(DOMAIN, {}).values():
-        icons = getattr(coordinator, "icons", None)
-        if icons is None or not icons.knows(path):
-            continue
-        try:
-            content_type, data = await icons.get(path)
-        except (
-            LoxoneCommandError,
-            LoxoneConnectionError,
-            LoxoneTimeOutError,
-            ValueError,
-        ) as err:
-            _LOGGER.debug("Could not get the icon %s: %s", path, err)
-            connection.send_error(msg["id"], websocket_api.ERR_HOME_ASSISTANT_ERROR, str(err))
-            return
-        connection.send_result(
-            msg["id"],
-            {"content_type": content_type, "content": base64.b64encode(data).decode("ascii")},
-        )
-        return
-    connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "No control has this icon")
+class IconView(HomeAssistantView):
+    """Give a logged-in user the file of an entity's ``loxone_icon``."""
+
+    url = "/api/loxone/icon/{icon:.+}"
+    name = "api:loxone:icon"
+
+    async def get(self, request: web.Request, icon: str) -> web.Response:
+        """Return the picture, 404 for anything that is not a known icon."""
+        for coordinator in request.app[KEY_HASS].data.get(DOMAIN, {}).values():
+            icons = getattr(coordinator, "icons", None)
+            if icons is None or not icons.knows(icon):
+                continue
+            try:
+                content_type, data = await icons.get(icon)
+            except (
+                LoxoneCommandError,
+                LoxoneConnectionError,
+                LoxoneTimeOutError,
+                ValueError,
+            ) as err:
+                _LOGGER.debug("Could not get the icon %s: %s", icon, err)
+                return self.json_message("The Miniserver did not deliver the icon", HTTPStatus.BAD_GATEWAY)
+            return web.Response(
+                body=data,
+                content_type=content_type,
+                headers={
+                    "Cache-Control": "private, max-age=86400",
+                    # An uploaded SVG could contain a script; it is only a picture here.
+                    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+                    "X-Content-Type-Options": "nosniff",
+                },
+            )
+        return self.json_message("No control has this icon", HTTPStatus.NOT_FOUND)
 
 
 @callback
 def async_register(hass: HomeAssistant) -> None:
-    """Register the websocket command."""
-    websocket_api.async_register_command(hass, websocket_icon)
+    """Register the view for the icon files."""
+    hass.http.register_view(IconView)
