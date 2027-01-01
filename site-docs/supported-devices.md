@@ -19,7 +19,7 @@ If your control is missing or only partly supported, please open a [feature requ
 |---|---|---|---|---|
 | Lighting Controller | `LightControllerV2` | `light`, `switch` | 🟡 Partial | Moods are exposed as light effects. An exact mood name takes precedence over a comma-separated list of moods. Supports master brightness (also for a controller with a single dimmer circuit, where Loxone adds no master). Moods can also be created, renamed, sorted and deleted with actions such as `loxone.create_mood`. Sub-controls (dimmers, color pickers, switches) are created but **disabled by default**. Presence detection can be switched with the `loxone.set_presence_detection` action; the attribute `presence` holds the current bits (value 2: switched on). Missing: reading the favorite colors. |
 | Color circuit of a Lighting Controller | `ColorPickerV2` | `light` | 🟡 Partial | HSV and color temperature work as a sub-control. Color sequences, daylight and favorite colors can be set with actions on the light controller (`loxone.set_color_sequence`, `loxone.start_daylight`, `loxone.set_favorite_color`). Missing: reading the favorite colors. |
-| Dimmer | `Dimmer`, `EIBDimmer` | `light` | ✅ Supported | |
+| Dimmer | `Dimmer`, `EIBDimmer` | `light` | ✅ Supported | Brightness follows the dimmer's min/max range, as in the Loxone app (position 7 of 0–10 is 70 %). The same applies to the master brightness of a light controller. |
 | Central object for lighting | `CentralLightController` | `light` | 🟡 Partial | One light that switches all member controllers, on if any of them is on. The attribute `members` lists the members and their state. Missing: setting moods for all members. |
 | Lighting controller, Hotel lighting controller (older generation) | `LightController` | – | ❌ Not supported | |
 | Part of the older lighting controller | `ColorPicker` | – | ❌ Not supported | |
@@ -129,7 +129,7 @@ If your control is missing or only partly supported, please open a [feature requ
 | Block in Loxone Config | Control type | Home Assistant | Status | Notes |
 |---|---|---|---|---|
 | Schedule | `Daytimer` | `sensor` | 🟡 Partial | The sensor shows the output, with the mode and the end of a running override as attributes. [Actions](sensors.md#schedule-daytimer) override the output, confirm an entry that needs activation or change the schedule. Operating modes cannot be added or removed. |
-| Alarm clock | `AlarmClock` | – | ❌ Not supported | |
+| Alarm clock | `AlarmClock` | `sensor` | 🟡 Partial | The sensor shows the next alarm, with all alarms and settings as attributes. [Actions](sensors.md#alarm-clock) snooze, dismiss, change an alarm or the settings. Missing: adding and deleting alarms, and the display and buzzer of a Touch Nightlight. Not tested on a Miniserver yet. |
 | Pulse At | `PulseAt` | – | ❌ Not supported | |
 | Maintenance counter | `Hourcounter` | – | ❌ Not supported | |
 
